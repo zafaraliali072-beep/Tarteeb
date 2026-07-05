@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarteeb</title>
+<style>
+  :root{
+    --glass-bg: rgba(255,255,255,0.10);
+    --glass-bg-strong: rgba(255,255,255,0.16);
+    --glass-border: rgba(255,255,255,0.28);
+    --glass-border-soft: rgba(255,255,255,0.14);
+    --text: rgba(255,255,255,0.96);
+    --text-dim: rgba(255,255,255,0.62);
+    --text-faint: rgba(255,255,255,0.38);
+    --blue: #6C8CB8;
+    --indigo: #7C7AAE;
+    --orange: #BC9260;
+    --green: #6FA383;
+    --red: #B56A5F;
+    --gold: #C4A857;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+    background:#05070C;
+  }
+
+  .bg{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    background:
+      radial-gradient(38% 30% at 15% 12%, rgba(45,50,80,0.35), transparent 60%),
+      radial-gradient(42% 35% at 85% 8%, rgba(30,45,60,0.30), transparent 60%),
+      radial-gradient(45% 40% at 25% 90%, rgba(60,48,30,0.20), transparent 60%),
+      radial-gradient(50% 45% at 90% 85%, rgba(40,30,45,0.18), transparent 60%),
+      linear-gradient(180deg, #030408 0%, #060810 50%, #030308 100%);
+    background-size:200% 200%, 200% 200%, 200% 200%, 200% 200%, 100% 100%;
+    animation: drift 32s ease-in-out infinite alternate;
+  }
+  @keyframes drift{
+    0%{ background-position: 0% 0%, 100% 0%, 0% 100%, 100% 100%, 0 0; }
+    100%{ background-position: 30% 20%, 70% 30%, 20% 80%, 80% 70%, 0 0; }
+  }
+  @media (prefers-reduced-motion: reduce){ .bg{ animation:none; } }
+
+  .wrap{
+    max-width:480px;
+    margin:0 auto;
+    padding:28px 16px 70px;
+    position:relative;
+  }
+
+  .glass{
+    background:var(--glass-bg);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    backdrop-filter: blur(28px) saturate(160%);
+    border:1px solid var(--glass-border-soft);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.25) inset,
+      0 12px 30px -14px rgba(0,0,0,0.55);
+  }
+
+  .top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:6px;
+  }
+  h1{
+    font-size:30px;
+    font-weight:700;
+    letter-spacing:-0.02em;
+    margin:0;
+  }
+  .ring-wrap{ position:relative; width:46px; height:46px; flex-shrink:0; }
+  .ring-wrap svg{ transform:rotate(-90deg); width:46px; height:46px; }
+  .ring-wrap .pct{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:10px; font-weight:600; color:var(--text);
+  }
+  .sub{
+    color:var(--text-faint);
+    font-size:13px;
+    margin:0 0 16px;
+    font-weight:500;
+  }
+
+  /* view switcher */
+  .view-switch{
+    display:flex; position:relative;
+    border-radius:14px; padding:4px;
+    margin-bottom:18px;
+    border:1px solid rgba(255,255,255,0.22) !important;
+    background:rgba(255,255,255,0.06) !important;
+  }
+  .view-indicator{
+    position:absolute; top:4px; bottom:4px; left:4px;
+    width:calc(50% - 4px);
+    border-radius:10px;
+    background:rgba(255,255,255,0.22);
+    border:1px solid rgba(255,255,255,0.35);
+    box-shadow:0 4px 14px -4px rgba(0,0,0,0.5);
+    transition:transform .3s cubic-bezier(.4,0,.2,1);
+  }
+  .view-tab{
+    flex:1; position:relative; z-index:1;
+    text-align:center; padding:10px 0;
+    font-size:14px; font-weight:700;
+    color:rgba(255,255,255,0.55);
+    cursor:pointer; user-select:none;
+    transition:color .2s;
+    letter-spacing:0.01em;
+  }
+  .view-tab.active{ color:#fff; }
+
+  .session-card{
+    border-radius:22px;
+    padding:16px;
+    margin-bottom:18px;
+  }
+  .session-head{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:12px;
+  }
+  .session-head .eyebrow{
+    font-size:11px; font-weight:600; letter-spacing:0.03em;
+    color:var(--text-dim); text-transform:uppercase;
+  }
+  .session-head .now{
+    font-size:13px; font-weight:600; color:var(--text);
+    font-variant-numeric:tabular-nums;
+  }
+  .session-strip{
+    position:relative;
+    height:30px;
+    border-radius:15px;
+    overflow:hidden;
+    background:rgba(0,0,0,0.28);
+    border:1px solid var(--glass-border-soft);
+  }
+  .session-band{ position:absolute; top:0; bottom:0; opacity:0.5; }
+  .session-band.active{ opacity:0.85; }
+  .session-now{
+    position:absolute; top:-4px; bottom:-4px;
+    width:2px; border-radius:2px;
+    background:rgba(255,255,255,0.75);
+    box-shadow:0 0 6px 1px rgba(255,255,255,0.3);
+  }
+  .legend{ display:flex; gap:16px; margin-top:12px; flex-wrap:wrap; }
+  .legend-item{ display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:500; color:var(--text-dim); }
+  .dot{ width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+  .tabs{
+    display:flex; position:relative;
+    border-radius:16px; padding:4px;
+    margin-bottom:16px;
+  }
+  .tab-indicator{
+    position:absolute; top:4px; bottom:4px; left:4px;
+    width:calc(33.333% - 4px);
+    border-radius:12px;
+    background:var(--glass-bg-strong);
+    border:1px solid var(--glass-border);
+    box-shadow:0 4px 12px -4px rgba(0,0,0,0.4);
+    transition:transform .32s cubic-bezier(.4,0,.2,1);
+  }
+  .tab{
+    flex:1; position:relative; z-index:1;
+    text-align:center; padding:10px 0;
+    font-size:13.5px; font-weight:600;
+    color:var(--text-dim);
+    cursor:pointer; user-select:none;
+    transition:color .2s;
+  }
+  .tab.active{ color:var(--text); }
+
+  .add-row{
+    display:flex; gap:8px;
+    border-radius:18px;
+    padding:10px;
+    margin-bottom:18px;
+  }
+  .add-row input[type="text"]{
+    flex:1; min-width:0;
+    background:rgba(0,0,0,0.22);
+    border:1px solid var(--glass-border-soft);
+    color:var(--text);
+    border-radius:12px;
+    padding:10px 12px;
+    font-size:15px;
+    font-family:inherit;
+    outline:none;
+  }
+  .add-row input[type="text"]::placeholder{ color:var(--text-faint); }
+  .add-row input[type="time"]{
+    width:92px;
+    background:rgba(0,0,0,0.22);
+    border:1px solid var(--glass-border-soft);
+    color:var(--text);
+    border-radius:12px;
+    padding:10px 6px;
+    font-size:13px;
+    font-family:inherit;
+    outline:none;
+    color-scheme: dark;
+  }
+  .icon-toggle{
+    width:42px; height:42px; border-radius:12px;
+    background:rgba(0,0,0,0.22);
+    border:1px solid var(--glass-border-soft);
+    color:var(--text-dim);
+    font-size:17px; cursor:pointer; flex-shrink:0;
+    transition:all .18s;
+  }
+  .icon-toggle.on{
+    background:rgba(196,168,87,0.18);
+    color:var(--gold);
+    border-color:rgba(196,168,87,0.4);
+    box-shadow:0 0 10px -2px rgba(196,168,87,0.35);
+  }
+  .add-btn{
+    width:42px; height:42px; border-radius:12px;
+    background:linear-gradient(180deg, #7C7AAE, #6C8CB8);
+    color:#fff; border:1px solid rgba(255,255,255,0.25);
+    font-size:20px; font-weight:600; cursor:pointer; flex-shrink:0;
+    box-shadow:0 6px 16px -4px rgba(108,140,184,0.4);
+    transition:transform .12s;
+  }
+  .add-btn:active{ transform:scale(0.9); }
+
+  .list{ display:flex; flex-direction:column; gap:10px; }
+  .item{
+    display:flex; align-items:center; gap:12px;
+    border-radius:18px;
+    padding:13px 14px;
+    animation:rise .3s ease both;
+    transition:opacity .2s;
+  }
+  @keyframes rise{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+
+  .check{
+    width:24px; height:24px; border-radius:50%;
+    border:2px solid rgba(255,255,255,0.35);
+    flex-shrink:0; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; color:transparent;
+    transition:all .18s;
+  }
+  .check.done{
+    background:var(--green); border-color:var(--green); color:#0C1A12;
+    box-shadow:0 0 8px -2px rgba(111,163,131,0.5);
+  }
+  .item-time{
+    font-size:13px; font-weight:600; color:#9FB0C4;
+    width:48px; flex-shrink:0;
+    font-variant-numeric:tabular-nums;
+  }
+  .item-title{ flex:1; font-size:14.5px; min-width:0; overflow-wrap:anywhere; font-weight:500; }
+  .item.done{ opacity:0.55; }
+  .item.done .item-title{ text-decoration:line-through; color:var(--text-dim); }
+  .item.done .item-time{ color:var(--text-faint); }
+
+  .switch{
+    width:40px; height:24px; border-radius:12px;
+    background:rgba(255,255,255,0.18);
+    border:1px solid var(--glass-border-soft);
+    position:relative; cursor:pointer; flex-shrink:0;
+    transition:background .2s;
+  }
+  .switch.on{ background:var(--green); }
+  .switch .knob{
+    position:absolute; top:2px; left:2px;
+    width:18px; height:18px; border-radius:50%;
+    background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,0.4);
+    transition:transform .2s cubic-bezier(.4,0,.2,1);
+  }
+  .switch.on .knob{ transform:translateX(16px); }
+
+  .del{
+    color:var(--text-faint); cursor:pointer; font-size:15px;
+    flex-shrink:0; padding:2px 2px 2px 4px;
+    transition:color .15s;
+  }
+  .del:hover{ color:var(--red); }
+
+  .empty{
+    text-align:center; color:var(--text-faint);
+    font-size:13.5px; padding:44px 10px;
+    border:1px dashed var(--glass-border-soft);
+    border-radius:18px; font-weight:500;
+  }
+
+  .note{
+    margin-top:22px; font-size:11px; color:var(--text-faint);
+    line-height:1.6; text-align:center; padding:0 10px;
+  }
+
+  .hist-toolbar{
+    display:flex; gap:8px; align-items:stretch; margin-bottom:16px;
+  }
+  .clear-btn{
+    width:46px; flex-shrink:0; border-radius:16px;
+    font-size:16px; color:var(--red);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; border:1px solid rgba(255,255,255,0.14);
+    transition:background .15s;
+  }
+  .clear-btn:hover{ background:rgba(181,106,95,0.15); }
+
+  /* history view */
+  .day-group{ margin-bottom:18px; }
+  .day-label{
+    font-size:11px; font-weight:700; letter-spacing:0.04em;
+    color:var(--text-dim); text-transform:uppercase;
+    margin:0 0 8px 4px;
+  }
+  .hist-item{
+    display:flex; align-items:center; gap:12px;
+    border-radius:16px; padding:12px 14px; margin-bottom:8px;
+  }
+  .hist-dot{ width:8px; height:8px; border-radius:50%; background:var(--green); flex-shrink:0; }
+  .hist-time{ font-size:12.5px; color:#9FB0C4; width:46px; flex-shrink:0; font-variant-numeric:tabular-nums; font-weight:600; }
+  .hist-title{ flex:1; font-size:14px; font-weight:500; }
+  .hist-cat{
+    font-size:10px; font-weight:700; letter-spacing:0.03em;
+    padding:3px 8px; border-radius:8px;
+    background:rgba(255,255,255,0.08); color:var(--text-dim);
+    text-transform:uppercase; flex-shrink:0;
+  }
+
+  /* permission banner */
+  .perm-banner{
+    display:none;
+    border-radius:16px; padding:12px 14px; margin-bottom:16px;
+    align-items:center; gap:10px; font-size:12.5px; color:var(--text-dim);
+  }
+  .perm-banner.show{ display:flex; }
+  .perm-banner button{
+    background:var(--glass-bg-strong);
+    border:1px solid var(--glass-border);
+    color:var(--text);
+    border-radius:9px;
+    padding:7px 12px;
+    font-size:12px; font-weight:600;
+    cursor:pointer; flex-shrink:0;
+  }
+
+  /* ringing overlay */
+  .ring-overlay{
+    display:none;
+    position:fixed; inset:0; z-index:50;
+    background:rgba(0,0,0,0.6);
+    align-items:center; justify-content:center;
+    padding:20px;
+  }
+  .ring-overlay.show{ display:flex; }
+  .ring-card{
+    border-radius:26px; padding:28px 24px; text-align:center;
+    max-width:340px; width:100%;
+  }
+  .ring-card .bell-big{ font-size:38px; margin-bottom:10px; }
+  .ring-card .rtitle{ font-size:19px; font-weight:700; margin:0 0 4px; }
+  .ring-card .rtime{ font-size:13px; color:var(--text-dim); margin:0 0 20px; font-variant-numeric:tabular-nums; }
+  .ring-card button{
+    width:100%; padding:13px 0; border-radius:14px;
+    background:linear-gradient(180deg, #7C7AAE, #6C8CB8);
+    border:1px solid rgba(255,255,255,0.25);
+    color:#fff; font-size:15px; font-weight:600; cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+  <div class="top">
+    <h1>Tarteeb</h1>
+    <div class="ring-wrap" id="ringWrap">
+      <svg>
+        <circle cx="23" cy="23" r="19" stroke="rgba(255,255,255,0.15)" stroke-width="4" fill="none"/>
+        <defs>
+          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#7C7AAE"/>
+            <stop offset="100%" stop-color="#6C8CB8"/>
+          </linearGradient>
+        </defs>
+        <circle id="ringProgress" cx="23" cy="23" r="19" stroke="url(#ringGrad)" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="pct" id="pctLabel">0%</div>
+    </div>
+  </div>
+  <p class="sub" id="dateLine">—</p>
+
+  <div class="view-switch glass">
+    <div class="view-indicator" id="viewIndicator"></div>
+    <div class="view-tab active" id="viewToday">📋 Today</div>
+    <div class="view-tab" id="viewHistory">🕓 History</div>
+  </div>
+
+  <div class="perm-banner glass" id="permBanner">
+    <span>Enable notifications so alarms can alert you while the app is open.</span>
+    <button id="permBtn">Enable</button>
+  </div>
+
+  <div id="todayView">
+    <div class="session-card glass">
+      <div class="session-head">
+        <span class="eyebrow">Market sessions</span>
+        <span class="now" id="nowLabel">--:--</span>
+      </div>
+      <div class="session-strip" id="sessionStrip"></div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#6C8CB8"></span>Tokyo</div>
+        <div class="legend-item"><span class="dot" style="background:#7C7AAE"></span>London</div>
+        <div class="legend-item"><span class="dot" style="background:#BC9260"></span>New York</div>
+      </div>
+    </div>
+
+    <div class="tabs glass" id="tabsWrap">
+      <div class="tab-indicator" id="tabIndicator"></div>
+      <div id="tabs" style="display:contents;"></div>
+    </div>
+
+    <div class="add-row glass">
+      <input type="time" id="inputTime">
+      <input type="text" id="inputTitle" placeholder="Add a task…">
+      <button class="icon-toggle" id="alarmToggle" title="Alarm">🔔</button>
+      <button class="add-btn" id="addBtn">+</button>
+    </div>
+
+    <div class="list" id="list"></div>
+
+    <div class="note">Alarms ring while this app is open — even in the background on most phones. Fully force-closing the app stops it, since that needs a native OS-level alarm.</div>
+  </div>
+
+  <div id="historyView" style="display:none;">
+    <div class="hist-toolbar">
+      <div class="tabs glass" id="histTabsWrap" style="flex:1; margin-bottom:0;">
+        <div class="tab-indicator" id="histTabIndicator"></div>
+        <div id="histTabs" style="display:contents;"></div>
+      </div>
+      <button class="clear-btn glass" id="clearHistBtn" title="Clear history">🗑</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<div class="ring-overlay" id="clearOverlay">
+  <div class="ring-card glass">
+    <div class="bell-big">🗑</div>
+    <p class="rtitle" id="clearTitle">Clear Trading history?</p>
+    <p class="rtime">This can't be undone.</p>
+    <div style="display:flex; gap:10px;">
+      <button id="clearCancelBtn" style="flex:1; padding:13px 0; border-radius:14px; font-size:14px; font-weight:600; cursor:pointer; color:#fff; background:rgba(255,255,255,0.1); border:1px solid var(--glass-border-soft);">Cancel</button>
+      <button id="clearConfirmBtn" style="flex:1; padding:13px 0; border-radius:14px; font-size:14px; font-weight:600; cursor:pointer; color:#fff; background:linear-gradient(180deg, #C77A6D, #B56A5F); border:1px solid rgba(255,255,255,0.25);">Clear</button>
+    </div>
+  </div>
+</div>
+
+<div class="ring-overlay" id="ringOverlay">
+  <div class="ring-card glass">
+    <div class="bell-big">🔔</div>
+    <p class="rtitle" id="ringTitle">Task</p>
+    <p class="rtime" id="ringTime">--:--</p>
+    <button id="ringStopBtn">Stop</button>
+  </div>
+</div>
+
+<script>
+const TABS = ["Trading","Work","Daily"];
+let activeTab = "Trading";
+let activeHistTab = "Trading";
+let currentView = "today";
+let data = { Trading: [], Work: [], Daily: [] };
+let history = { Trading: [], Work: [], Daily: [] };
+let alarmDraftOn = false;
+let audioCtx = null;
+let beepInterval = null;
+let ringingItem = null;
+
+async function load(){
+  try{
+    const res = await window.storage.get('routine-data', false);
+    if(res && res.value){
+      data = JSON.parse(res.value);
+      TABS.forEach(t => { if(!data[t]) data[t] = []; });
+    }
+  }catch(e){}
+  try{
+    const res2 = await window.storage.get('routine-history', false);
+    if(res2 && res2.value){
+      history = JSON.parse(res2.value);
+      TABS.forEach(t => { if(!history[t]) history[t] = []; });
+    }
+  }catch(e){}
+  render();
+}
+async function save(){
+  try{ await window.storage.set('routine-data', JSON.stringify(data), false); }
+  catch(e){ console.error('save failed', e); }
+}
+async function saveHistory(){
+  try{ await window.storage.set('routine-history', JSON.stringify(history), false); }
+  catch(e){ console.error('history save failed', e); }
+}
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function fmtDate(){
+  const d = new Date();
+  document.getElementById('dateLine').textContent = d.toLocaleDateString(undefined, { weekday:'long', day:'numeric', month:'long' });
+}
+
+function renderSessionStrip(){
+  const strip = document.getElementById('sessionStrip');
+  strip.innerHTML = '';
+  const now = new Date();
+  document.getElementById('nowLabel').textContent = now.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+  const localHour = now.getHours() + now.getMinutes()/60;
+  const offsetHours = -now.getTimezoneOffset()/60;
+
+  const sessions = [
+    { name:'Tokyo',    startUTC:0,  endUTC:9,  color:'#6C8CB8' },
+    { name:'London',   startUTC:7,  endUTC:16, color:'#7C7AAE' },
+    { name:'New York', startUTC:12, endUTC:21, color:'#BC9260' },
+  ];
+  const toLocal = h => ((h + offsetHours) % 24 + 24) % 24;
+
+  sessions.forEach(s => {
+    const start = toLocal(s.startUTC);
+    const end = toLocal(s.endUTC);
+    const isActive = (start < end) ? (localHour >= start && localHour < end)
+                                    : (localHour >= start || localHour < end);
+    const makeBand = (left, width) => {
+      const b = document.createElement('div');
+      b.className = 'session-band' + (isActive ? ' active' : '');
+      b.style.background = s.color;
+      b.style.left = left+'%';
+      b.style.width = width+'%';
+      strip.appendChild(b);
+    };
+    if(end > start){ makeBand(start/24*100, (end-start)/24*100); }
+    else { makeBand(start/24*100, (24-start)/24*100); makeBand(0, end/24*100); }
+  });
+
+  const marker = document.createElement('div');
+  marker.className = 'session-now';
+  marker.style.left = (localHour/24*100)+'%';
+  strip.appendChild(marker);
+}
+
+function renderTabs(){
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = '';
+  TABS.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (t === activeTab ? ' active' : '');
+    el.textContent = t;
+    el.onclick = () => { activeTab = t; render(); };
+    tabsEl.appendChild(el);
+  });
+  const idx = TABS.indexOf(activeTab);
+  document.getElementById('tabIndicator').style.transform = `translateX(${idx * 100}%)`;
+}
+
+function renderHistTabs(){
+  const tabsEl = document.getElementById('histTabs');
+  tabsEl.innerHTML = '';
+  TABS.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (t === activeHistTab ? ' active' : '');
+    el.textContent = t;
+    el.onclick = () => { activeHistTab = t; renderHistoryList(); };
+    tabsEl.appendChild(el);
+  });
+  const idx = TABS.indexOf(activeHistTab);
+  document.getElementById('histTabIndicator').style.transform = `translateX(${idx * 100}%)`;
+}
+
+function renderProgress(){
+  const items = data[activeTab] || [];
+  const total = items.length;
+  const done = items.filter(i => i.done).length;
+  const pct = total === 0 ? 0 : Math.round(done/total*100);
+  const circle = document.getElementById('ringProgress');
+  const r = 19;
+  const c = 2 * Math.PI * r;
+  circle.style.strokeDasharray = c;
+  circle.style.strokeDashoffset = c * (1 - pct/100);
+  circle.style.transition = 'stroke-dashoffset .3s ease';
+  document.getElementById('pctLabel').textContent = pct + '%';
+}
+
+function renderList(){
+  const listEl = document.getElementById('list');
+  listEl.innerHTML = '';
+  const items = [...(data[activeTab]||[])].sort((a,b) => (a.time||'').localeCompare(b.time||''));
+  if(items.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = `No ${activeTab.toLowerCase()} tasks yet — add one above.`;
+    listEl.appendChild(empty);
+    return;
+  }
+  items.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'item glass' + (item.done ? ' done' : '');
+    row.style.borderRadius = '18px';
+
+    const check = document.createElement('div');
+    check.className = 'check' + (item.done ? ' done' : '');
+    check.textContent = '✓';
+    check.onclick = () => { toggleDone(item); };
+
+    const time = document.createElement('div');
+    time.className = 'item-time';
+    time.textContent = item.time || '--:--';
+
+    const title = document.createElement('div');
+    title.className = 'item-title';
+    title.textContent = item.title;
+
+    const sw = document.createElement('div');
+    sw.className = 'switch' + (item.alarm ? ' on' : '');
+    const knob = document.createElement('div');
+    knob.className = 'knob';
+    sw.appendChild(knob);
+    sw.onclick = () => { item.alarm = !item.alarm; save(); render(); scheduleNativeAlarm(activeTab, item); };
+
+    const del = document.createElement('div');
+    del.className = 'del';
+    del.textContent = '✕';
+    del.onclick = () => {
+      cancelNativeAlarm(item);
+      data[activeTab] = data[activeTab].filter(i => i.id !== item.id);
+      save(); render();
+    };
+
+    row.append(check, time, title, sw, del);
+    listEl.appendChild(row);
+  });
+}
+
+function toggleDone(item){
+  item.done = !item.done;
+  if(item.done){
+    history[activeTab].push({
+      id: item.id,
+      title: item.title,
+      time: item.time,
+      date: todayStr(),
+      completedAt: new Date().toISOString()
+    });
+    saveHistory();
+  } else {
+    for(let i = history[activeTab].length - 1; i >= 0; i--){
+      if(history[activeTab][i].id === item.id && history[activeTab][i].date === todayStr()){
+        history[activeTab].splice(i,1);
+        break;
+      }
+    }
+    saveHistory();
+  }
+  save();
+  render();
+}
+
+function renderHistoryList(){
+  renderHistTabs();
+  const listEl = document.getElementById('historyList');
+  listEl.innerHTML = '';
+  const entries = [...(history[activeHistTab]||[])].sort((a,b) => b.completedAt.localeCompare(a.completedAt));
+  if(entries.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = `No ${activeHistTab.toLowerCase()} history yet — completed tasks show up here.`;
+    listEl.appendChild(empty);
+    return;
+  }
+  const groups = {};
+  entries.forEach(e => {
+    if(!groups[e.date]) groups[e.date] = [];
+    groups[e.date].push(e);
+  });
+  const dates = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+  dates.forEach(date => {
+    const groupEl = document.createElement('div');
+    groupEl.className = 'day-group';
+    const label = document.createElement('div');
+    label.className = 'day-label';
+    const dObj = new Date(date+'T00:00:00');
+    const todayLabel = date === todayStr() ? 'Today' : dObj.toLocaleDateString(undefined,{weekday:'short', day:'numeric', month:'short'});
+    label.textContent = todayLabel;
+    groupEl.appendChild(label);
+    groups[date].forEach(e => {
+      const row = document.createElement('div');
+      row.className = 'hist-item glass';
+      const dot = document.createElement('div');
+      dot.className = 'hist-dot';
+      const time = document.createElement('div');
+      time.className = 'hist-time';
+      time.textContent = e.time || '--:--';
+      const title = document.createElement('div');
+      title.className = 'hist-title';
+      title.textContent = e.title;
+      const cat = document.createElement('div');
+      cat.className = 'hist-cat';
+      cat.textContent = activeHistTab;
+      row.append(dot, time, title, cat);
+      groupEl.appendChild(row);
+    });
+    listEl.appendChild(groupEl);
+  });
+}
+
+function render(){
+  fmtDate();
+  if(currentView === 'today'){
+    renderSessionStrip();
+    renderTabs();
+    renderProgress();
+    renderList();
+  } else {
+    renderHistoryList();
+  }
+}
+
+document.getElementById('viewToday').onclick = () => {
+  currentView = 'today';
+  document.getElementById('viewToday').classList.add('active');
+  document.getElementById('viewHistory').classList.remove('active');
+  document.getElementById('viewIndicator').style.transform = 'translateX(0%)';
+  document.getElementById('todayView').style.display = 'block';
+  document.getElementById('historyView').style.display = 'none';
+  document.getElementById('ringWrap').style.visibility = 'visible';
+  render();
+};
+document.getElementById('viewHistory').onclick = () => {
+  currentView = 'history';
+  document.getElementById('viewHistory').classList.add('active');
+  document.getElementById('viewToday').classList.remove('active');
+  document.getElementById('viewIndicator').style.transform = 'translateX(100%)';
+  document.getElementById('todayView').style.display = 'none';
+  document.getElementById('historyView').style.display = 'block';
+  document.getElementById('ringWrap').style.visibility = 'hidden';
+  render();
+};
+
+document.getElementById('alarmToggle').onclick = () => {
+  alarmDraftOn = !alarmDraftOn;
+  document.getElementById('alarmToggle').classList.toggle('on', alarmDraftOn);
+};
+
+document.getElementById('addBtn').onclick = () => {
+  const timeInput = document.getElementById('inputTime');
+  const titleInput = document.getElementById('inputTitle');
+  const title = titleInput.value.trim();
+  if(!title) return;
+  const newItem = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    time: timeInput.value || '',
+    title,
+    alarm: alarmDraftOn,
+    done: false,
+    lastFiredDate: null
+  };
+  data[activeTab].push(newItem);
+  titleInput.value = '';
+  alarmDraftOn = false;
+  document.getElementById('alarmToggle').classList.remove('on');
+  save();
+  render();
+  scheduleNativeAlarm(activeTab, newItem);
+};
+
+document.getElementById('inputTitle').addEventListener('keydown', e => {
+  if(e.key === 'Enter') document.getElementById('addBtn').click();
+});
+
+/* ---------- Alarm engine ---------- */
+function ensureAudioCtx(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e){ audioCtx = null; }
+  }
+  return audioCtx;
+}
+
+function playBeep(){
+  const ctx = ensureAudioCtx();
+  if(!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = 880;
+  gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + 0.55);
+}
+
+function fireAlarm(tabName, item){
+  ringingItem = { tabName, item };
+  document.getElementById('ringTitle').textContent = item.title;
+  document.getElementById('ringTime').textContent = tabName + ' · ' + (item.time || '');
+  document.getElementById('ringOverlay').classList.add('show');
+
+  if(navigator.vibrate){
+    navigator.vibrate([500,200,500,200,500,200,500]);
+  }
+  playBeep();
+  if(beepInterval) clearInterval(beepInterval);
+  beepInterval = setInterval(() => {
+    playBeep();
+    if(navigator.vibrate) navigator.vibrate(400);
+  }, 1400);
+  setTimeout(() => { if(beepInterval){ clearInterval(beepInterval); beepInterval = null; } }, 60000);
+
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{
+      new Notification(item.title, { body: tabName + ' routine — ' + (item.time||'now'), tag: item.id });
+    }catch(e){}
+  }
+}
+
+document.getElementById('ringStopBtn').onclick = () => {
+  document.getElementById('ringOverlay').classList.remove('show');
+  if(beepInterval){ clearInterval(beepInterval); beepInterval = null; }
+  if(navigator.vibrate) navigator.vibrate(0);
+  ringingItem = null;
+};
+
+function checkAlarms(){
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const nowStr = hh+':'+mm;
+  const today = todayStr();
+  let changed = false;
+  TABS.forEach(tab => {
+    (data[tab]||[]).forEach(item => {
+      if(item.alarm && item.time === nowStr && item.lastFiredDate !== today){
+        item.lastFiredDate = today;
+        changed = true;
+        fireAlarm(tab, item);
+      }
+    });
+  });
+  if(changed) save();
+}
+
+/* Notification permission */
+function updatePermBanner(){
+  const banner = document.getElementById('permBanner');
+  if('Notification' in window && Notification.permission === 'default'){
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+document.getElementById('permBtn').onclick = async () => {
+  if('Notification' in window){
+    try{ await Notification.requestPermission(); }catch(e){}
+  }
+  ensureAudioCtx();
+  updatePermBanner();
+};
+
+document.getElementById('clearHistBtn').onclick = () => {
+  document.getElementById('clearTitle').textContent = `Clear ${activeHistTab} history?`;
+  document.getElementById('clearOverlay').classList.add('show');
+};
+document.getElementById('clearCancelBtn').onclick = () => {
+  document.getElementById('clearOverlay').classList.remove('show');
+};
+document.getElementById('clearConfirmBtn').onclick = () => {
+  history[activeHistTab] = [];
+  saveHistory();
+  document.getElementById('clearOverlay').classList.remove('show');
+  renderHistoryList();
+};
+
+/* ---------- Native alarm scheduling (Capacitor / APK build only) ---------- */
+function hasNativeAlarms(){
+  return !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications);
+}
+function numericId(strId){
+  let hash = 0;
+  for (let i = 0; i < strId.length; i++){ hash = (hash * 31 + strId.charCodeAt(i)) >>> 0; }
+  return hash % 2147483647;
+}
+async function requestNativePermission(){
+  if(!hasNativeAlarms()) return;
+  try{ await Capacitor.Plugins.LocalNotifications.requestPermissions(); }catch(e){}
+}
+async function cancelNativeAlarm(item){
+  if(!hasNativeAlarms()) return;
+  try{ await Capacitor.Plugins.LocalNotifications.cancel({ notifications:[{ id: numericId(item.id) }] }); }
+  catch(e){}
+}
+async function scheduleNativeAlarm(tab, item){
+  if(!hasNativeAlarms()) return;
+  await cancelNativeAlarm(item);
+  if(!item.alarm || !item.time) return;
+  const [hh, mm] = item.time.split(':').map(Number);
+  try{
+    await Capacitor.Plugins.LocalNotifications.schedule({
+      notifications: [{
+        id: numericId(item.id),
+        title: item.title,
+        body: tab + ' routine — ' + item.time,
+        schedule: { on: { hour: hh, minute: mm }, allowWhileIdle: true },
+      }]
+    });
+  }catch(e){ console.error('native schedule failed', e); }
+}
+async function rescheduleAllNativeAlarms(){
+  if(!hasNativeAlarms()) return;
+  for(const tab of TABS){
+    for(const item of (data[tab]||[])){
+      if(item.alarm) await scheduleNativeAlarm(tab, item);
+    }
+  }
+}
+
+setInterval(renderSessionStrip, 60000);
+setInterval(checkAlarms, 20000);
+updatePermBanner();
+requestNativePermission();
+load().then(rescheduleAllNativeAlarms);
+</script>
+</body>
+</html>

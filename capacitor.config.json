@@ -1,0 +1,10 @@
+{
+  "appId": "com.zafar.tarteeb",
+  "appName": "Tarteeb",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#7C7AAE"
+    }
+  }
+}
